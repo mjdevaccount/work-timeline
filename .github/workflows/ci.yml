@@ -39,7 +39,8 @@ jobs:
         uses: mjdevaccount/ci-kit@v1
         with:
           tool: ci-setup-uv
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - &setup_uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           download-from-astral-mirror: false
           # renovate: datasource=github-releases depName=astral-sh/uv
@@ -62,11 +63,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-        with:
-          download-from-astral-mirror: false
-          # renovate: datasource=github-releases depName=astral-sh/uv
-          version: "0.13.10"   # exact = no manifest fetch; a tool-cache hit = no network
+      - *setup_uv
       - run: uv sync --frozen --group types
       - name: mypy --strict
         run: uv run --no-sync mypy
@@ -84,16 +81,13 @@ jobs:
         python: ["3.12", "3.13", "3.14"]
         include:
           - { os: windows-latest, python: "3.13" }
+    env:
+      UV_PYTHON: ${{ matrix.python }}   # what setup-uv's python-version input sets; the step is shared
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-        with:
-          download-from-astral-mirror: false
-          # renovate: datasource=github-releases depName=astral-sh/uv
-          version: "0.13.10"   # exact = no manifest fetch; a tool-cache hit = no network
-          python-version: ${{ matrix.python }}
+      - *setup_uv
       - run: uv sync --frozen
       - name: pytest
         run: uv run --no-sync pytest -q
@@ -108,11 +102,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-        with:
-          download-from-astral-mirror: false
-          # renovate: datasource=github-releases depName=astral-sh/uv
-          version: "0.13.10"   # exact = no manifest fetch; a tool-cache hit = no network
+      - *setup_uv
       - run: uv build
       # A plain install of the wheel, outside the checkout, so the import cannot reach src/.
       - name: the wheel installs, imports and runs
