@@ -1,6 +1,6 @@
 [project]
 name = "work-timeline"
-version = "0.4.0"
+version = "0.5.0"
 description = "The contract for a shared work timeline (closed vocabulary + request models) and a remote writer for it: open on entry, close on exit, never raises."
 readme = "README.md"
 license = "MIT"
@@ -24,6 +24,12 @@ dependencies = [
     "pydantic>=2.9",
 ]
 
+[project.optional-dependencies]
+# `work_timeline.receiver`: record in-process units into the receiver's own table.
+receiver = [
+    "sqlalchemy[asyncio]>=2.0",
+]
+
 [project.urls]
 Homepage = "https://github.com/mjdevaccount/work-timeline"
 Repository = "https://github.com/mjdevaccount/work-timeline"
@@ -45,10 +51,12 @@ dev = [
     "pytest-examples>=0.0.18",
     "ruff>=0.15",
     "pre-commit>=4.7",
+    "sqlalchemy[asyncio]>=2.0",
 ]
 # `mypy --strict` over the package (the `types` CI job).
 types = [
     "mypy>=2.4",
+    "sqlalchemy[asyncio]>=2.0",
 ]
 
 [tool.ruff]

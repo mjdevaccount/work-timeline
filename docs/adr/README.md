@@ -17,3 +17,4 @@ record.
 | [0005](0005-closed-vocabulary-receiver-first.md) | Kinds, layers and statuses are closed sets; a new value ships to the receiver first |
 | [0006](0006-a-cli-for-shell-writers.md) | Shell writers use the package's CLI; the key never rides argv; exit codes name the failure |
 | [0007](0007-a-timing-is-a-measurement-not-a-unit.md) | A step timing is a measurement attached to a unit, not a unit of its own |
+| [0008](0008-the-receivers-in-process-writer-lives-here.md) | The receiver's in-process writer lives here, behind the `receiver` extra, with the table and span injected |

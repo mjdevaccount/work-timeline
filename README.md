@@ -48,7 +48,7 @@ assert sent == ["open", "close"]
 ## Install
 
 ```bash
-pip install "work-timeline @ https://github.com/mjdevaccount/work-timeline/releases/download/v0.4.0/work_timeline-0.4.0-py3-none-any.whl"
+pip install "work-timeline @ https://github.com/mjdevaccount/work-timeline/releases/download/v0.5.0/work_timeline-0.5.0-py3-none-any.whl"
 ```
 
 Each release attaches its wheel to a GitHub release; pin the wheel URL. The only runtime
@@ -93,12 +93,33 @@ response, `5` not configured. Translate your own status words before calling: an
 | `work_timeline.contract` | `WorkOpen`, `WorkClose`, `WorkRecord` and the three paths they post to |
 | `work_timeline.client` | `TimelineClient`: `open`, `close`, `record`, and `recorded()` / `arecorded()` around a block |
 | `work_timeline.cli` | `python -m work_timeline` with `record`, `open` and `close` |
+| `work_timeline.receiver` | the receiver's in-process writer: `Receiver`, `WorkStore`, `instrumented`, the read shapes (extra `receiver`) |
 | `work_timeline.phases` | `Phases`: a per-step timing breakdown attached to a unit's attributes, no row per step ([ADR-0007](docs/adr/0007-a-timing-is-a-measurement-not-a-unit.md)) |
 
 On the receiver, units live in a table named `ops.work`, one row per unit. A new kind, layer or
 status ships to the **receiver first**: it refuses an unknown value with a 422 naming the allowed
 set, so a writer released ahead of it would have its units refused.
 ([ADR-0005](docs/adr/0005-closed-vocabulary-receiver-first.md))
+
+## On the receiver
+
+A receiver records its own work through `work_timeline.receiver` (the `receiver` extra, which adds
+SQLAlchemy). The table, the session factory and the span are arguments:
+
+```{.python test="skip"}
+from work_timeline.receiver import Receiver, WorkStore
+
+timeline = Receiver(store=lambda s: WorkStore(s, table="audit.work"), root_attrs=lambda: {"build": BUILD_ID})
+
+async with timeline.unit(session_factory, "job", "nightly-etl") as unit:
+    unit.note(rows=len(rows))
+```
+
+Each unit opens a `running` row before the body runs and closes it in its own short transaction,
+bounded by a timeout. An open that never confirmed an id closes by its natural key; a close that
+did not land is retried in the background; the first SIGTERM closes open units `cancelled`.
+`instrumented()` makes one unit of a long-running process run. The schema stays in the receiver's
+own migrations. ([ADR-0008](docs/adr/0008-the-receivers-in-process-writer-lives-here.md))
 
 ## Project
 
