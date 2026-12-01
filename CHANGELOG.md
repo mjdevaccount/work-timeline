@@ -7,6 +7,30 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-01
+
+### Added
+
+- `work_timeline.receiver`, behind a new `receiver` extra (adds SQLAlchemy): the receiver's
+  in-process writer ([ADR-0008](docs/adr/0008-the-receivers-in-process-writer-lives-here.md)).
+  - `Receiver`: configured once with a store factory and hooks (span, trace ids, failure
+    recorder, root-row stamps, log binding, cancel predicate, write timeout); `unit()` opens a
+    `running` row before the body, nests by context, and closes `ok`, `failed` or `cancelled`;
+    `step()` is dormant without a parent.
+  - `Work`, `current_work()`, `degraded()`.
+  - `writes`: bounded open and close, close by natural key when the open never confirmed an id,
+    and a background close retry (`RETRY_WAITS_S`, `MAX_PENDING`).
+  - `store.WorkStore`: every write statement against the unit table (`open`, `close`,
+    `close_by_key`, `record`, `cancel_running`, `prune`); the table is a checked argument.
+  - `process`: `instrumented()` / `run_instrumented()` / `run_sync_instrumented()` (one unit per
+    process run, the exit code as outcome) and `term_guard()` (SIGTERM and SIGHUP close open
+    units `cancelled`).
+  - `views`: `WorkPage`, `OutlierPage`, `UNTIMED_KINDS`; `http.note_status()`.
+- `vocab.OK` and `vocab.NOT_DELIVERED` (`failed`, `cancelled`), derived from `TERMINAL`.
+
+Nothing existing changed: the base install, the wire contract, the client and the CLI are as in
+0.4.0.
+
 ## [0.4.0] - 2026-12-01
 
 ### Added
@@ -82,7 +106,8 @@ are unchanged.
   `arecorded()`, which open a unit on entry and close it on exit (ADR-0001), never raise
   (ADR-0002), and record a stopped unit as `cancelled` (ADR-0003).
 
-[Unreleased]: https://github.com/mjdevaccount/work-timeline/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/mjdevaccount/work-timeline/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/mjdevaccount/work-timeline/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/mjdevaccount/work-timeline/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/mjdevaccount/work-timeline/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/mjdevaccount/work-timeline/compare/v0.1.1...v0.2.0

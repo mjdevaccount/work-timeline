@@ -16,6 +16,8 @@ __all__ = [
     "ERROR_MAX",
     "KINDS",
     "LAYERS",
+    "NOT_DELIVERED",
+    "OK",
     "RUNNING",
     "STATUSES",
     "TERMINAL",
@@ -47,6 +49,13 @@ RUNNING = "running"
 
 #: Every finished status, derived from `STATUSES` so a new status reaches it without a second edit.
 TERMINAL: tuple[str, ...] = tuple(s for s in STATUSES if s != RUNNING)
+
+#: The one status that means the work delivered.
+OK = "ok"
+
+#: The terminal statuses that mean the work did not deliver. `cancelled` is here with `failed`: a
+#: stopped unit produced no output either. Only `OK` is outside it among `TERMINAL`.
+NOT_DELIVERED: tuple[str, ...] = tuple(s for s in TERMINAL if s != OK)
 
 #: The maximum length of a unit's error text, enforced by the contract models and the client.
 ERROR_MAX = 500

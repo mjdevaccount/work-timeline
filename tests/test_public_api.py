@@ -16,6 +16,13 @@ MODULES = [
     "work_timeline.client",
     "work_timeline.cli",
     "work_timeline.phases",
+    "work_timeline.receiver",
+    "work_timeline.receiver.unit",
+    "work_timeline.receiver.writes",
+    "work_timeline.receiver.store",
+    "work_timeline.receiver.process",
+    "work_timeline.receiver.views",
+    "work_timeline.receiver.http",
 ]
 
 
