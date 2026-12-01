@@ -7,6 +7,18 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-01
+
+### Added
+
+- `work_timeline.phases.Phases` (also `work_timeline.Phases`): named, monotonic, in-memory
+  durations for the steps inside one unit. Re-entering a name adds to its total; a step that
+  raised still records its time; `total()` and `top(n)` summarise. The breakdown is attached to
+  the enclosing unit's attributes, so it adds no rows and no requests
+  ([ADR-0007](docs/adr/0007-a-timing-is-a-measurement-not-a-unit.md)). Standard library only.
+
+Nothing existing changed: the wire contract, the client and the CLI are as in 0.3.0.
+
 ## [0.3.0] - 2026-11-03
 
 ### Changed
@@ -70,7 +82,8 @@ are unchanged.
   `arecorded()`, which open a unit on entry and close it on exit (ADR-0001), never raise
   (ADR-0002), and record a stopped unit as `cancelled` (ADR-0003).
 
-[Unreleased]: https://github.com/mjdevaccount/work-timeline/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/mjdevaccount/work-timeline/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/mjdevaccount/work-timeline/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/mjdevaccount/work-timeline/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/mjdevaccount/work-timeline/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/mjdevaccount/work-timeline/compare/v0.1.0...v0.1.1

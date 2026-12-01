@@ -15,6 +15,7 @@ MODULES = [
     "work_timeline.contract",
     "work_timeline.client",
     "work_timeline.cli",
+    "work_timeline.phases",
 ]
 
 
