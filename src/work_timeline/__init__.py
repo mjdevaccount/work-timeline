@@ -9,19 +9,22 @@ Modules:
     contract: The request models the receiver validates with and the client builds through.
     client: `TimelineClient`: `open`, `close`, `record`, and `recorded()` around a block.
     cli: `python -m work_timeline`, the same writer for shell callers.
+    phases: `Phases`, a per-step timing breakdown attached to a unit, not a row per step.
 """
 
 from work_timeline.client import TimelineClient, Unit
 from work_timeline.contract import WorkClose, WorkOpen, WorkRecord
+from work_timeline.phases import Phases
 from work_timeline.vocab import KINDS, LAYERS, STATUSES, TERMINAL, status_for
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 __all__ = [
     "KINDS",
     "LAYERS",
     "STATUSES",
     "TERMINAL",
+    "Phases",
     "TimelineClient",
     "Unit",
     "WorkClose",

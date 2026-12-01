@@ -48,7 +48,7 @@ assert sent == ["open", "close"]
 ## Install
 
 ```bash
-pip install "work-timeline @ https://github.com/mjdevaccount/work-timeline/releases/download/v0.3.0/work_timeline-0.3.0-py3-none-any.whl"
+pip install "work-timeline @ https://github.com/mjdevaccount/work-timeline/releases/download/v0.4.0/work_timeline-0.4.0-py3-none-any.whl"
 ```
 
 Each release attaches its wheel to a GitHub release; pin the wheel URL. The only runtime
@@ -93,6 +93,7 @@ response, `5` not configured. Translate your own status words before calling: an
 | `work_timeline.contract` | `WorkOpen`, `WorkClose`, `WorkRecord` and the three paths they post to |
 | `work_timeline.client` | `TimelineClient`: `open`, `close`, `record`, and `recorded()` / `arecorded()` around a block |
 | `work_timeline.cli` | `python -m work_timeline` with `record`, `open` and `close` |
+| `work_timeline.phases` | `Phases`: a per-step timing breakdown attached to a unit's attributes, no row per step ([ADR-0007](docs/adr/0007-a-timing-is-a-measurement-not-a-unit.md)) |
 
 On the receiver, units live in a table named `ops.work`, one row per unit. A new kind, layer or
 status ships to the **receiver first**: it refuses an unknown value with a 422 naming the allowed
