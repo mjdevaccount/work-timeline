@@ -8,11 +8,12 @@ on:
   push:
     tags: ["v*"]
 
-permissions:
-  contents: write
+permissions: {}
 
 jobs:
   release:
+    permissions:
+      contents: write   # gh release create; job-level so no other job inherits it
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
