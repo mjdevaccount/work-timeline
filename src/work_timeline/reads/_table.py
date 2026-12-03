@@ -19,8 +19,10 @@ class TableReads:
     """A read-only view of the unit table over one caller-owned session.
 
     Every statement goes through `_rows` or `_scalar`. They are the seams: a subclass may replace
-    them (a repository base with the same two signatures composes cleanly in either order), and a
-    test may patch them to drive the post-processing without a database.
+    them, and a test may patch them to drive the post-processing without a database. To combine a
+    read class with a repository base of the caller's own that defines the same two methods, list
+    the read class FIRST: its `__init__` takes the `table` keyword and sets the attributes the
+    statements read.
 
     Args:
         session: An open async session; a read never commits, closes or writes.

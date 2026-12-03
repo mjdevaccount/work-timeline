@@ -13,12 +13,13 @@ All notable changes to this project are documented here. The format is based on
 
 - `work_timeline.reads`, installed by the `receiver` extra: the read side of the receiver's unit
   table ([ADR-0009](docs/adr/0009-the-reads-over-the-unit-table-live-here.md)). Every class takes
-  a caller-owned session and the table; every range is a pair of instants (the caller owns the
-  time zone of a day).
+  a caller-owned session and the table; a range is a pair of instants (the caller owns the time
+  zone of a day), except `PhaseReads`' look-back, a number of days on the database's clock.
   - `TimelineReads`: `between`, `count_between`, `page` (a `WorkPage` whose `truncated` comes
     from a one-extra-row probe), `window` (inclusive), `unit`, `children`,
     `step_start_containing`.
-  - `VerdictReads`: `degraded_between` (per identity, over the keys `receiver.degraded()` writes),
+  - `VerdictReads`: `degraded_between` (per identity, over the keys `receiver.degraded()` writes;
+    a unit with several reasons counts once),
     `verdicts` and `verdict_counts` (a status a unit noted under a caller-chosen key).
   - `PerfReads`: `baselines` (thin identities kept, `measurable` false), `p50_drift` (prior-window
     dispersion as `spread`, declared `WorkloadChange`s), `outliers_between` (an `OutlierPage`).

@@ -40,25 +40,45 @@ class VerdictReads(TableReads):
             limit: The most identities returned.
 
         Returns:
-            Rows with `kind, name, n_units, n_errors, last_at, reasons` (up to five distinct
-            reasons), the most errors first. A unit marked degraded without a count counts one.
+            Rows with `kind, name, n_units, n_errors, last_at, reasons`, the most errors first.
+            `reasons` is the first five distinct reasons in sort order; a unit that noted no
+            reason list contributes a null to it. A unit marked degraded without a count counts
+            one error.
+
+        Invariants:
+            `n_units` and `n_errors` count each unit once, however many reasons it noted: the
+            reasons are aggregated apart from the counts, because expanding a unit into one row
+            per reason would multiply both by its number of reasons.
         """
         return await self._rows(
             f"""
-                SELECT kind, name,
-                       COUNT(*)::int AS n_units,
-                       SUM(COALESCE((attrs->>'swallowed_errors')::int, 1))::int AS n_errors,
-                       MAX(started_at) AS last_at,
-                       (ARRAY_AGG(DISTINCT r.reason))[1:5] AS reasons
-                  FROM {self.table} w
-                  LEFT JOIN LATERAL jsonb_array_elements_text(
-                           CASE WHEN jsonb_typeof(w.attrs->'degraded_reasons') = 'array'
-                                THEN w.attrs->'degraded_reasons' ELSE '[]'::jsonb END
-                       ) AS r(reason) ON TRUE
-                 WHERE w.started_at >= :lo AND w.started_at < :hi
-                   AND w.attrs->>'degraded' = 'true'
-                 GROUP BY kind, name
-                 ORDER BY n_errors DESC, last_at DESC
+                WITH u AS (
+                    SELECT kind, name, started_at, attrs
+                      FROM {self.table}
+                     WHERE started_at >= :lo AND started_at < :hi
+                       AND attrs->>'degraded' = 'true'
+                ),
+                counts AS (
+                    SELECT kind, name,
+                           COUNT(*)::int AS n_units,
+                           SUM(COALESCE((attrs->>'swallowed_errors')::int, 1))::int AS n_errors,
+                           MAX(started_at) AS last_at
+                      FROM u
+                     GROUP BY kind, name
+                ),
+                why AS (
+                    SELECT u.kind, u.name, (ARRAY_AGG(DISTINCT r.reason))[1:5] AS reasons
+                      FROM u
+                      LEFT JOIN LATERAL jsonb_array_elements_text(
+                               CASE WHEN jsonb_typeof(u.attrs->'degraded_reasons') = 'array'
+                                    THEN u.attrs->'degraded_reasons' ELSE '[]'::jsonb END
+                           ) AS r(reason) ON TRUE
+                     GROUP BY u.kind, u.name
+                )
+                SELECT c.kind, c.name, c.n_units, c.n_errors, c.last_at, why.reasons
+                  FROM counts c
+                  JOIN why ON why.kind = c.kind AND why.name = c.name
+                 ORDER BY c.n_errors DESC, c.last_at DESC
                  LIMIT :limit
             """,
             lo=lo,
@@ -85,8 +105,8 @@ class VerdictReads(TableReads):
             limit: The most rows returned.
 
         Returns:
-            Rows with `name, ended_at, status` (the noted value, as text) and the row's `attrs`,
-            newest first.
+            Rows with `name, ended_at, status` (the noted value, as text; a JSON null is not a
+            status and is left out) and the row's `attrs`, newest first.
         """
         return await self._rows(
             f"""
@@ -96,6 +116,7 @@ class VerdictReads(TableReads):
               FROM {self.table}
              WHERE started_at >= :since
                AND attrs ? CAST(:key AS text)
+               AND attrs->>CAST(:key AS text) IS NOT NULL
                AND attrs->>CAST(:key AS text) <> ALL(CAST(:exclude AS text[]))
              ORDER BY started_at DESC
              LIMIT :limit

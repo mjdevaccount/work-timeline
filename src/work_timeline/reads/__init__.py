@@ -1,8 +1,9 @@
 """The read side of the receiver's unit table: what ran, what it said, how long it took, what changed.
 
 Install with the `receiver` extra (`work-timeline[receiver]`, adds SQLAlchemy). Every class takes
-one caller-owned session and the table as arguments, never commits, and never writes; the time
-zone of a calendar day is the caller's, so every range is a pair of instants.
+one caller-owned session and the table as arguments, never commits, and never writes. The time
+zone of a calendar day is the caller's, so a range is a pair of instants; the two `PhaseReads`
+look-backs alone are a number of days on the database's clock.
 
 Modules:
     timeline: `TimelineReads`: the units of a range in order, a page with its total, one unit,

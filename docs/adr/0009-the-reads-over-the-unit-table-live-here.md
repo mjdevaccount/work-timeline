@@ -3,7 +3,7 @@ status: accepted
 date: 2026-12-03
 ---
 
-# The reads over the unit table live beside its writer, with the table, the clock and the keys as arguments
+# The reads over the unit table live beside its writer, with the table, the day and the keys as arguments
 
 Decided in 0.6.0 (`work_timeline.reads`).
 
@@ -50,14 +50,19 @@ Chosen option 3. Reads and writes are separate concerns with separate callers (a
 reads back, a report never writes), so they get separate modules; they share the extra because
 they share the table and SQLAlchemy.
 
-- Every range is a pair of instants. A calendar day depends on a time zone, so the caller converts
-  the day; the package never assumes one.
+- A range is a pair of instants. A calendar day depends on a time zone, so the caller converts
+  the day; the package never assumes one. The per-step history and the noted-error summary are
+  the exception: each looks back a number of days on the database's clock, a trailing window
+  with no calendar boundary in it.
 - The table is checked by the same rule as `WorkStore`. Attribute keys a caller chooses are bound
   as values, never spliced into a statement. The closed vocabulary (`ok`, `failed`, `deploy`)
   and the keys this package writes stay literal.
 - Every statement goes through two methods, `_rows` and `_scalar`, so a caller's repository base
-  with the same signatures composes with a read class, and a test can patch the seam to drive the
-  post-processing without a database.
+  with the same signatures composes with a read class (the read class first in the bases), and a
+  test can patch the seam to drive the post-processing without a database.
+- A per-identity count counts each unit once. The degraded read the move started from expanded
+  each unit into one row per noted reason before counting, so a unit with two reasons counted as
+  two units with twice its errors; the reasons are now aggregated apart from the counts.
 - A declared workload change is a protocol (`WorkloadChange`), so a caller's own record of why a
   history stopped being comparable is passed as it is.
 

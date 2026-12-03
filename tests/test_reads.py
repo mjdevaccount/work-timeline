@@ -70,10 +70,47 @@ def test_every_read_refuses_a_table_that_is_not_a_plain_identifier(cls: type[Tab
         cls(s(), table="audit.units; drop")
 
 
-async def test_every_statement_names_the_callers_table() -> None:
-    sess = s()
-    await TimelineReads(sess, table="audit.units").between(T0, T1)
-    assert "FROM audit.units WHERE" in sess.sql[0]
+CALLS: list[tuple[str, Any]] = [
+    ("between", lambda x: TimelineReads(x, table="audit.units").between(T0, T1)),
+    ("count_between", lambda x: TimelineReads(x, table="audit.units").count_between(T0, T1)),
+    ("window", lambda x: TimelineReads(x, table="audit.units").window(T0, T1)),
+    ("unit", lambda x: TimelineReads(x, table="audit.units").unit(1)),
+    ("children", lambda x: TimelineReads(x, table="audit.units").children(1)),
+    (
+        "step_start_containing",
+        lambda x: TimelineReads(x, table="audit.units").step_start_containing(
+            kind="job", name="n", layer="process", at=T0
+        ),
+    ),
+    ("degraded_between", lambda x: VerdictReads(x, table="audit.units").degraded_between(T0, T1)),
+    ("verdicts", lambda x: VerdictReads(x, table="audit.units").verdicts(since=T0, key="k")),
+    ("verdict_counts", lambda x: VerdictReads(x, table="audit.units").verdict_counts(since=T0, key="k")),
+    ("baselines", lambda x: PerfReads(x, table="audit.units").baselines(since=T0)),
+    ("p50_drift", lambda x: PerfReads(x, table="audit.units").p50_drift(now=T1)),
+    (
+        "outliers_between",
+        lambda x: PerfReads(x, table="audit.units").outliers_between(T0, T1, hi_inclusive=False, since=T0),
+    ),
+    ("deploys_between", lambda x: ChangeReads(x, table="audit.units").deploys_between(since=T0, until=T1)),
+    ("neighbor_deploy", lambda x: ChangeReads(x, table="audit.units").neighbor_deploy(name="api", at=T0)),
+    ("window_profile", lambda x: ChangeReads(x, table="audit.units").window_profile(since=T0, until=T1)),
+    ("dominant_stamp", lambda x: ChangeReads(x, table="audit.units").dominant_stamp("b", since=T0, until=T1)),
+    ("breakdowns", lambda x: PhaseReads(x, table="audit.units").breakdowns(kind="job", name="n")),
+    ("noted_median", lambda x: PhaseReads(x, table="audit.units").noted_median(kind="job", key="k", field="f")),
+]
+
+
+@pytest.mark.parametrize(("label", "call"), CALLS, ids=[c[0] for c in CALLS])
+async def test_every_statement_reads_only_the_callers_table(label: str, call: Any) -> None:
+    """No read may name a table of its own: every FROM and JOIN target is the argument."""
+    import re
+
+    sess = s(([], 0))
+    await call(sess)
+    assert len(sess.sql) == 1, label
+    targets = set(re.findall(r"\b(?:FROM|JOIN)\s+([A-Za-z_][\w.]*)", sess.sql[0]))
+    targets -= {"u", "counts", "why", "base", "unnest", "LATERAL"}
+    assert targets == {"audit.units"}, f"{label} reads {targets}"
 
 
 # ----------------------------------------------------------------------------- timeline
@@ -147,8 +184,21 @@ async def test_degraded_reads_the_keys_the_receiver_writes() -> None:
     sql = sess.sql[0]
     for key in ("'degraded'", "'swallowed_errors'", "'degraded_reasons'"):
         assert key in sql
-    assert "GROUP BY kind, name" in sql
+    assert "ORDER BY c.n_errors DESC, c.last_at DESC" in sql
     assert sess.params[0] == {"lo": T0, "hi": T1, "limit": 4}
+
+
+async def test_degraded_counts_each_unit_once_however_many_reasons() -> None:
+    """The reasons are expanded one row per reason; the counts must never see that expansion, or a
+    unit with two reasons counts as two units with twice its errors."""
+    sess = s()
+    await VerdictReads(sess, table="t").degraded_between(T0, T1)
+    sql = sess.sql[0]
+    counts = sql[sql.index("counts AS (") : sql.index("why AS (")]
+    why = sql[sql.index("why AS (") : sql.index("SELECT c.kind")]
+    assert "COUNT(*)" in counts and "swallowed_errors" in counts and "FROM u GROUP BY kind, name" in counts
+    assert "jsonb_array_elements_text" not in counts
+    assert "jsonb_array_elements_text" in why and "COUNT(" not in why and "SUM(" not in why
 
 
 async def test_verdicts_bind_the_key_and_the_exclusions_as_values() -> None:
@@ -156,6 +206,7 @@ async def test_verdicts_bind_the_key_and_the_exclusions_as_values() -> None:
     out = await VerdictReads(sess, table="t").verdicts(since=T0, key="k", exclude=("healthy",), limit=7)
     assert out[0]["status"] == "jammed"
     assert "attrs ? CAST(:key AS text)" in sess.sql[0]
+    assert "attrs->>CAST(:key AS text) IS NOT NULL" in sess.sql[0], "a JSON null is not a status"
     assert "<> ALL(CAST(:exclude AS text[]))" in sess.sql[0]
     assert "ORDER BY started_at DESC" in sess.sql[0]
     assert sess.params[0] == {"since": T0, "key": "k", "exclude": ["healthy"], "limit": 7}
@@ -286,6 +337,7 @@ async def test_neighbor_deploy_filters_build_ops(direction: str, cmp: str, order
     )
     assert got == {"id": 3}
     assert f"started_at {cmp} :at" in sess.sql[0] and f"ORDER BY started_at {order}" in sess.sql[0]
+    assert "attrs->>CAST(:op_key AS text) = ANY(:ops)" in sess.sql[0]
     assert sess.params[0] == {"name": "api", "at": T0, "ops": ["ship"], "op_key": "op"}
 
 
@@ -307,6 +359,7 @@ async def test_dominant_stamp_is_the_mode_over_root_rows() -> None:
     assert await ChangeReads(sess, table="t").dominant_stamp("build", since=T0, until=T1) == "abc123"
     assert "mode() WITHIN GROUP" in sess.sql[0] and "parent_id IS NULL" in sess.sql[0]
     assert sess.params[0]["key"] == "build"
+    assert sess.sql[0].count("CAST(:key AS text)") == 2 and "'build'" not in sess.sql[0]
 
 
 # ----------------------------------------------------------------------------- phases
@@ -318,6 +371,7 @@ async def test_breakdowns_keep_object_values_only() -> None:
     out = await PhaseReads(sess, table="t").breakdowns(kind="job", name="etl", days=3, limit=5)
     assert out == [{"fetch": 10}, {"fetch": 12}]
     assert "status = 'ok'" in sess.sql[0]
+    assert sess.sql[0].count("CAST(:key AS text)") == 2 and "'phase_ms'" not in sess.sql[0]
     assert sess.params[0] == {"kind": "job", "name": "etl", "key": "phase_ms", "d": 3, "lim": 5}
 
 
@@ -326,6 +380,10 @@ async def test_noted_median_is_none_when_nothing_was_noted() -> None:
         kind="job", key="err", field="pct"
     )
     assert got == (0, None)
+    sess = s(([{"runs": 4, "median": 12.5}], None))
+    await PhaseReads(sess, table="t").noted_median(kind="job", key="err", field="pct")
+    assert "(attrs->CAST(:key AS text)->>CAST(:field AS text))::float8" in sess.sql[0]
+    assert "attrs ? CAST(:key AS text)" in sess.sql[0]
     got = await PhaseReads(s(([{"runs": 4, "median": 12.5}], None)), table="t").noted_median(
         kind="job", key="err", field="pct"
     )
