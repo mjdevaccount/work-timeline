@@ -11,6 +11,7 @@ Modules:
     cli: `python -m work_timeline`, the same writer for shell callers.
     phases: `Phases`, a per-step timing breakdown attached to a unit, not a row per step.
     receiver: the receiver's in-process writer (the `receiver` extra).
+    reads: the read side of the receiver's unit table (the `receiver` extra).
 """
 
 from work_timeline.client import TimelineClient, Unit
@@ -18,7 +19,7 @@ from work_timeline.contract import WorkClose, WorkOpen, WorkRecord
 from work_timeline.phases import Phases
 from work_timeline.vocab import KINDS, LAYERS, STATUSES, TERMINAL, status_for
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
 
 __all__ = [
     "KINDS",
