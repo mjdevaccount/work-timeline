@@ -23,6 +23,12 @@ MODULES = [
     "work_timeline.receiver.process",
     "work_timeline.receiver.views",
     "work_timeline.receiver.http",
+    "work_timeline.reads",
+    "work_timeline.reads.timeline",
+    "work_timeline.reads.verdict",
+    "work_timeline.reads.perf",
+    "work_timeline.reads.change",
+    "work_timeline.reads.phases",
 ]
 
 

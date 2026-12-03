@@ -94,6 +94,7 @@ response, `5` not configured. Translate your own status words before calling: an
 | `work_timeline.client` | `TimelineClient`: `open`, `close`, `record`, and `recorded()` / `arecorded()` around a block |
 | `work_timeline.cli` | `python -m work_timeline` with `record`, `open` and `close` |
 | `work_timeline.receiver` | the receiver's in-process writer: `Receiver`, `WorkStore`, `instrumented`, the read shapes (extra `receiver`) |
+| `work_timeline.reads` | the read side of the unit table: `TimelineReads`, `PerfReads`, `VerdictReads`, `ChangeReads`, `PhaseReads` (extra `receiver`) |
 | `work_timeline.phases` | `Phases`: a per-step timing breakdown attached to a unit's attributes, no row per step ([ADR-0007](docs/adr/0007-a-timing-is-a-measurement-not-a-unit.md)) |
 
 On the receiver, units live in a table named `ops.work`, one row per unit. A new kind, layer or
@@ -120,6 +121,19 @@ bounded by a timeout. An open that never confirmed an id closes by its natural k
 did not land is retried in the background; the first SIGTERM closes open units `cancelled`.
 `instrumented()` makes one unit of a long-running process run. The schema stays in the receiver's
 own migrations. ([ADR-0008](docs/adr/0008-the-receivers-in-process-writer-lives-here.md))
+
+The same extra installs `work_timeline.reads`, the read side of that table: a range's timeline
+with its total, degraded units per identity, usual-duration baselines, p50 drift, slow-run
+outliers, deploy attribution and per-step timing history. Each class takes the session and the
+table; a calendar day is the caller's pair of instants.
+
+```{.python test="skip"}
+from work_timeline.reads import PerfReads, TimelineReads
+
+page = await TimelineReads(session, table="audit.work").page(day_start, day_end)
+slow = await PerfReads(session, table="audit.work").outliers_between(day_start, day_end, hi_inclusive=False, since=two_weeks_ago)
+```
+([ADR-0009](docs/adr/0009-the-reads-over-the-unit-table-live-here.md))
 
 ## Project
 

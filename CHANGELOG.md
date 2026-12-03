@@ -7,6 +7,29 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-03
+
+### Added
+
+- `work_timeline.reads`, installed by the `receiver` extra: the read side of the receiver's unit
+  table ([ADR-0009](docs/adr/0009-the-reads-over-the-unit-table-live-here.md)). Every class takes
+  a caller-owned session and the table; every range is a pair of instants (the caller owns the
+  time zone of a day).
+  - `TimelineReads`: `between`, `count_between`, `page` (a `WorkPage` whose `truncated` comes
+    from a one-extra-row probe), `window` (inclusive), `unit`, `children`,
+    `step_start_containing`.
+  - `VerdictReads`: `degraded_between` (per identity, over the keys `receiver.degraded()` writes),
+    `verdicts` and `verdict_counts` (a status a unit noted under a caller-chosen key).
+  - `PerfReads`: `baselines` (thin identities kept, `measurable` false), `p50_drift` (prior-window
+    dispersion as `spread`, declared `WorkloadChange`s), `outliers_between` (an `OutlierPage`).
+  - `ChangeReads`: `deploys_between`, `neighbor_deploy` (build-shipping operations only),
+    `window_profile`, `dominant_stamp`.
+  - `PhaseReads`: `breakdowns` (the `Phases` breakdown of each `ok` run), `noted_median`.
+  - `TableReads`: the shared base, with the `_rows` / `_scalar` seams.
+
+Nothing existing changed: the base install, the wire contract, the client, the CLI and
+`work_timeline.receiver` are as in 0.5.0.
+
 ## [0.5.0] - 2026-12-01
 
 ### Added
