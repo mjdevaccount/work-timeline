@@ -108,7 +108,7 @@ async def test_every_statement_reads_only_the_callers_table(label: str, call: An
     sess = s(([], 0))
     await call(sess)
     assert len(sess.sql) == 1, label
-    targets = set(re.findall(r"\b(?:FROM|JOIN)\s+([A-Za-z_][\w.]*)", sess.sql[0]))
+    targets = set(re.findall(r"(?<!DISTINCT )\b(?:FROM|JOIN)\s+([A-Za-z_][\w.]*)", sess.sql[0]))
     targets -= {"u", "counts", "why", "base", "unnest", "LATERAL"}
     assert targets == {"audit.units"}, f"{label} reads {targets}"
 

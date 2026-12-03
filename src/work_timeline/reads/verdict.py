@@ -77,7 +77,7 @@ class VerdictReads(TableReads):
                 )
                 SELECT c.kind, c.name, c.n_units, c.n_errors, c.last_at, why.reasons
                   FROM counts c
-                  JOIN why ON why.kind = c.kind AND why.name = c.name
+                  JOIN why ON why.kind IS NOT DISTINCT FROM c.kind AND why.name IS NOT DISTINCT FROM c.name
                  ORDER BY c.n_errors DESC, c.last_at DESC
                  LIMIT :limit
             """,
@@ -135,7 +135,7 @@ class VerdictReads(TableReads):
             key: The attribute the status is noted under.
 
         Returns:
-            `{status: n}` over every status, with no limit. An empty dict means no unit noted a
+            `{status: n}` over every status (a JSON null is not one), with no limit. An empty dict means no unit noted a
             status at all: a silent writer, which is not the same as a healthy one.
         """
         rows = await self._rows(
@@ -144,6 +144,7 @@ class VerdictReads(TableReads):
               FROM {self.table}
              WHERE started_at >= :since
                AND attrs ? CAST(:key AS text)
+               AND attrs->>CAST(:key AS text) IS NOT NULL
              GROUP BY 1
             """,
             since=since,
