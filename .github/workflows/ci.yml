@@ -7,6 +7,7 @@
 #   build     sdist + wheel; the wheel installs into a clean venv, imports, and runs its CLI
 #   test      the aggregate: green only when every job above is
 #   dependency-review   a PR adding a vulnerable dependency is red (via `test`)
+#   unlocked-installs   a PR adding an install that does not resolve from a lock is red (via `test`)
 #   gitleaks / dup-code   ci-kit's reusable workflows, called the way every consumer calls them
 name: ci
 
@@ -120,7 +121,7 @@ jobs:
   test:
     name: test
     if: always()
-    needs: [lint, types, pytest, build, dependency-review]
+    needs: [lint, types, pytest, build, dependency-review, unlocked-installs]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
@@ -158,3 +159,12 @@ jobs:
     uses: mjdevaccount/ci-kit/.github/workflows/dup-code.yml@v1
     with:
       args: --baseline .github/jscpd-baseline.json
+
+  # No new package install that does not resolve from a lock: ci-kit's `ci-unlocked-installs`
+  # (OpenSSF Scorecard Pinned-Dependencies + the kit's rules). The tree is clean, so there is no
+  # ci/unlocked-installs-baseline.txt (absent = empty): any unlocked install fails. `test` needs
+  # it, so it is required on every PR. Reports as "unlocked-installs / lint".
+  unlocked-installs:
+    permissions:
+      contents: read
+    uses: mjdevaccount/ci-kit/.github/workflows/unlocked-installs.yml@v1
