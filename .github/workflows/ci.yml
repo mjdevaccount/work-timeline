@@ -46,7 +46,7 @@ jobs:
         with:
           download-from-astral-mirror: false
           # renovate: datasource=github-releases depName=astral-sh/uv
-          version: "0.13.13"   # exact = no manifest fetch; a tool-cache hit = no network
+          version: "0.13.14"   # exact = no manifest fetch; a tool-cache hit = no network
       - run: uv sync --frozen
       - name: ruff check
         run: uv run --no-sync ruff check --output-format=github .
